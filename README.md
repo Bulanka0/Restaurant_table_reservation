@@ -76,6 +76,26 @@ Application-слой не зависит от EF Core и Infrastructure: он р
 
 ---
 
+## Тесты
+
+Тесты написаны на **xUnit**, репозитории в Application-тестах замоканы через **Moq**, инфраструктура проверяется на **EF Core InMemory**.
+
+```bash
+dotnet test Restaurant.Tests/Restaurant.Tests.csproj
+```
+
+Покрытие собирается так:
+
+```bash
+dotnet test Restaurant.Tests/Restaurant.Tests.csproj \
+  --collect:"XPlat Code Coverage" \
+  --settings Restaurant.Tests/coverlet.runsettings
+```
+
+Текущий результат: **187 тестов**, **100% покрытия** по строкам, ветвям и методам. Из покрытия исключены только консольный `Program.cs` и сгенерированные миграции.
+
+---
+
 ## Технологии
 
 - .NET 10

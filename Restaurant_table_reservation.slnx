@@ -7,4 +7,5 @@
   <Project Path="Restaurant.Application.Models/Restaurant.Application.Models.csproj" />
   <Project Path="Restaurant.Application.Services/Restaurant.Application.Services.csproj" />
   <Project Path="Restaurant.Infrastructure.EntityFramework/Restaurant.Infrastructure.EntityFramework.csproj" />
+  <Project Path="Restaurant.Tests/Restaurant.Tests.csproj" />
 </Solution>
