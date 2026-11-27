@@ -56,6 +56,26 @@
 
 ---
 
+## Слои приложения
+
+| Слой | Проекты | Назначение |
+|---|---|---|
+| Domain | `Restaurant.Domain`, `Restaurant.ValueObjects`, `Restaurant.Domain.Services`, `Restaurant.Domain.Repositories.Abstractions` | Сущности, value objects, бизнес-правила и интерфейсы репозиториев |
+| Application | `Restaurant.Application.Models`, `Restaurant.Application.Services` | Сценарии использования, DTO и маппинг доменных сущностей в модели |
+| Infrastructure | `Restaurant.Infrastructure.EntityFramework` | EF Core, конфигурации, миграции и реализации репозиториев |
+
+Application-слой не зависит от EF Core и Infrastructure: он работает через интерфейсы репозиториев и доменные сервисы. Маппинг сущностей в модели выполняется через AutoMapper (`ApplicationProfile`).
+
+### Application-сервисы
+
+| Сервис | Сценарии |
+|---|---|
+| `ClientApplicationService` | создание, получение, поиск по телефону, изменение и удаление клиента |
+| `TableApplicationService` | получение столиков и подбор доступных столиков на интервал с учётом мест и занятости |
+| `ReservationApplicationService` | создание, отмена, перенос брони и автоматическое аннулирование неявок через 15 минут |
+
+---
+
 ## Технологии
 
 - .NET 10
