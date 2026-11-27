@@ -7,9 +7,11 @@ namespace Restaurant.Domain.Entities;
 //бронь столика
 public class Reservation : Entity<Guid>
 {
+    //клиент не пришёл в течение 15 минут — бронь аннулируется
+    public static readonly TimeSpan NoShowGracePeriod = TimeSpan.FromMinutes(15);
+
     public Client Client { get; private set; } = default!;
     public Table Table { get; private set; } = default!;
-    public Guid? ConfirmedBy { get; private set; }
     public DateTime StartTime { get; private set; }
     public DateTime EndTime { get; private set; }
     public int GuestsCount { get; private set; }
@@ -47,20 +49,30 @@ public class Reservation : Entity<Guid>
         StartTime = startTime;
         EndTime = endTime;
         GuestsCount = guestsCount;
-        Status = ReservationStatus.Pending;
-    }
 
-    //подтвердить бронь(только администратор)
-    public void Confirm(Guid adminId)
-    {
-        if (Status != ReservationStatus.Pending)
-            throw new ReservationNotPendingException(Id);
-
-        ConfirmedBy = adminId;
+        //администратора в системе нет — бронь подтверждается автоматически
         Status = ReservationStatus.Confirmed;
     }
 
-    //отменить бронь(клиент или администратор)
+    //клиент не пришёл в течение 15 минут после начала брони
+    public bool IsNoShow(DateTime now)
+        => Status == ReservationStatus.Confirmed && now >= StartTime.Add(NoShowGracePeriod);
+
+    //аннулировать бронь по правилу неявки
+    public void Expire(DateTime now)
+    {
+        if (Status != ReservationStatus.Confirmed)
+            throw new InvalidReservationStatusException(Id, "нельзя аннулировать бронь: она не подтверждена.");
+
+        if (!IsNoShow(now))
+            throw new InvalidReservationStatusException(
+                Id,
+                $"нельзя аннулировать бронь раньше чем через {NoShowGracePeriod.TotalMinutes:0} минут после её начала.");
+
+        Status = ReservationStatus.Expired;
+    }
+
+    //отменить бронь (клиент)
     public void Cancel()
     {
         if (Status == ReservationStatus.Cancelled)
@@ -72,20 +84,10 @@ public class Reservation : Entity<Guid>
         Status = ReservationStatus.Cancelled;
     }
 
-    //истёкшая, клиент не пришёл в течение 15 минут
-    public void Expire()
-    {
-        if (Status != ReservationStatus.Confirmed)
-            throw new InvalidReservationStatusException(Id, "бронь нельзя пометить как истёкшую: она не подтверждена.");
-
-        Status = ReservationStatus.Expired;
-    }
-
     //перенести бронь на другое время или другой столик
-    //для повторного подтверждения
     public void Transfer(Table newTable, DateTime newStartTime, DateTime newEndTime, int newGuestsCount)
     {
-        if (Status != ReservationStatus.Pending && Status != ReservationStatus.Confirmed)
+        if (Status != ReservationStatus.Confirmed)
             throw new InvalidReservationStatusException(Id, $"нельзя перенести: статус '{Status}'.");
 
         if (newTable is null)
@@ -104,7 +106,5 @@ public class Reservation : Entity<Guid>
         StartTime = newStartTime;
         EndTime = newEndTime;
         GuestsCount = newGuestsCount;
-        ConfirmedBy = null;
-        Status = ReservationStatus.Pending;
     }
 }
